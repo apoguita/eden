@@ -1,6 +1,7 @@
 # Py4GW and Eden: starting notes
 
 Written 2026-12-29 from Eden 0.261229.7 (`5d61211`). Py4GW Reforged runs in Eden: see "The design".
+Installing it: [`py4gw-install.md`](py4gw-install.md).
 Paths are under `crates/` unless they say otherwise.
 
 ## Why Py4GW cannot attach as it is
