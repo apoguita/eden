@@ -297,6 +297,7 @@ impl PregameContent {
         }
         if let Some(password) = auto {
             let units = login.account_units(tree).unwrap_or_default();
+            crate::python::signs_in(&String::from_utf16_lossy(&units));
             let account =
                 eden_client::session::flow::LoginName::new(String::from_utf16_lossy(&units));
             flow.ask(FlowCommand::SignIn(account, password));
@@ -313,6 +314,7 @@ impl PregameContent {
             let Some(password) = super::credentials::copy_password(&stored.password) else {
                 return;
             };
+            crate::python::signs_in(&stored.account);
             let account = eden_client::session::flow::LoginName::new(stored.account.clone());
             flow.ask(FlowCommand::SignIn(account, password));
             self.credentials.signing_in(None);
@@ -323,6 +325,7 @@ impl PregameContent {
             .account_units(tree)
             .map(|units| String::from_utf16_lossy(&units));
         if let Some((account, password)) = login.take_credentials(tree) {
+            crate::python::signs_in(typed_account.as_deref().unwrap_or_default());
             // With flag `0x5f`, a copy for the store, kept until the sign-in
             // ends (`credentials`).
             let save = {

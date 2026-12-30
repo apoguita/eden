@@ -186,6 +186,16 @@ const QUEST_ENTRY_AT: u16 = 0x565;
 const QUEST_ENTRY_AREA: [u16; 2] = [0x8102, 0x1978];
 
 impl crate::world_ui::WorldUi {
+    /// The skill the mouse is on: the skill bar's, else a capture or tome
+    /// row's.
+    pub fn hovered_skill_id(&self, tree: &mut eden_ui::game::Tree) -> Option<u32> {
+        self.skill_host
+            .hovered_tip(tree, false)
+            .map(|(s, _, _)| s.0)
+            .or_else(|| self.hud.skill_capture.hovered_skill(tree).map(|(s, _)| s.0))
+            .or_else(|| self.hud.skill_tome.hovered_skill(tree).map(|(s, _)| s.0))
+    }
+
     /// `item`'s [`item`] section, `advanced` keying its "Advanced" node
     /// (`None`: shown open, `force_advanced`).
     pub(super) fn info_item(
@@ -253,12 +263,7 @@ impl crate::world_ui::WorldUi {
     ) {
         // `GetHoveredSkill()`: the skill bar's, else a capture or tome
         // row's; the last one kept.
-        let hovered = self
-            .skill_host
-            .hovered_tip(tree, false)
-            .map(|(s, _, _)| s.0)
-            .or_else(|| self.hud.skill_capture.hovered_skill(tree).map(|(s, _)| s.0))
-            .or_else(|| self.hud.skill_tome.hovered_skill(tree).map(|(s, _)| s.0));
+        let hovered = self.hovered_skill_id(tree);
         if let Some(s) = hovered {
             self.hud.info_window.last_skill = s;
         }

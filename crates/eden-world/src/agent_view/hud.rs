@@ -10,6 +10,19 @@ use eden_client::world::AgentId;
 
 use super::GHOST_ID_BASE;
 use super::{live_mut_of, live_of};
+
+/// The drawn model's pick cylinder under the agent's scale: radius, height.
+pub(super) fn model_size(
+    scene: &eden_client::agent_model::AgentScene,
+    agent: u32,
+) -> Option<[f32; 2]> {
+    let (placement, index) = scene.placement(agent)?;
+    let cylinder = scene.model(index)?.pick_cylinder();
+    Some([
+        cylinder.radius * placement.scale,
+        (cylinder.top - cylinder.bottom) * placement.scale,
+    ])
+}
 pub use eden_base::world_types::Identity;
 
 pub use eden_base::world_types::InfoAgentFacts;
@@ -94,13 +107,7 @@ pub fn info_agent_facts(
         .unwrap_or_default();
     let (motion, model) = read;
     let scene = &live.world;
-    let bounds = scene.placement(agent).and_then(|(placement, index)| {
-        let cylinder = scene.model(index)?.pick_cylinder();
-        Some([
-            cylinder.radius * placement.scale,
-            (cylinder.top - cylinder.bottom) * placement.scale,
-        ])
-    });
+    let bounds = model_size(scene, agent);
     let animation = scene.animator(agent).map(|animator| {
         let state = animator.state().map_or(0, u32::from);
         (

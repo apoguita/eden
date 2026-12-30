@@ -57,6 +57,9 @@ impl WorldUi {
         reason = "one dispatch over every chat command"
     )]
     pub(super) fn chat_command(&mut self, typed: &[u16]) -> bool {
+        if self.script_commands.takes(typed) {
+            return true;
+        }
         let Some(command) = chat_commands::parse(typed) else {
             return false;
         };

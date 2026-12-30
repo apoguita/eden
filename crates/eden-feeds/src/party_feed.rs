@@ -641,7 +641,7 @@ impl PartyHost {
     }
 
     /// The client party: the party my player is in.
-    fn client_party(&self) -> Option<&eden_client::party::Party> {
+    pub fn client_party(&self) -> Option<&eden_client::party::Party> {
         self.me().and_then(|me| self.table.party_of(me))
     }
 
@@ -697,6 +697,12 @@ impl PartyHost {
                 status: h.status,
                 combo: self.combo.get(&agent).copied().unwrap_or(0),
             })
+    }
+
+    /// OURS: the dagger combo state the player holds on `agent`, for scripts.
+    #[must_use]
+    pub fn combo(&self, agent: u32) -> u8 {
+        self.combo.get(&agent).copied().unwrap_or(0)
     }
 
     /// Agent `agent`'s dagger combo state is now `combo` (`0` none); the window

@@ -46,6 +46,7 @@ eden-platform = { workspace = true }
 eden-ui = { workspace = true }
 eden-render = { workspace = true }
 eden-audio = { workspace = true }
+eden-python = { workspace = true }
 
 egui = { workspace = true }
 zip = { workspace = true }

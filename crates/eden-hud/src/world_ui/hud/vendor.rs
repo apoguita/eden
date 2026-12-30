@@ -74,6 +74,9 @@ pub struct VendorHost {
     /// The last quoted item (`StoC QuotedItemPrice`'s
     /// `itemid`), for the Info window's "Quoted Item".
     quoted: Option<u32>,
+    /// OURS: the last quote's item and price, and how many transactions
+    /// succeeded, for a Python script.
+    script: [u32; 4],
     session: VendorSession,
     window: Option<VendorWindow>,
     /// The shown pages' indices into the session's, and the active one.
@@ -527,6 +530,12 @@ impl VendorHost {
         std::mem::take(&mut self.trader_success)
     }
 
+    /// OURS: the open merchant's pages, and the last quote's item and price, how
+    /// many quotes came and how many transactions succeeded, for a Python script.
+    pub fn script_pages(&self) -> (&[vendor::Page], [u32; 4]) {
+        (self.session.pages(), self.script)
+    }
+
     /// The session's pages (tests).
     /// The last quoted item.
     pub const fn quoted(&self) -> Option<u32> {
@@ -541,6 +550,8 @@ impl VendorHost {
     fn apply(&mut self, update: ServiceUpdate) {
         if let ServiceUpdate::Quote { item, price } = &update {
             self.quoted = Some(*item);
+            let [_, _, quotes, done] = self.script;
+            self.script = [*item, *price, quotes.wrapping_add(1), done];
             self.bulk_quote(*item, *price);
             // Kept for the Materials window (a few:
             // one quote is asked at a time).
@@ -574,6 +585,8 @@ impl VendorHost {
             }
             Some(VendorEvent::Succeeded { service, sound }) => {
                 tracing::info!(service, "merchant: StoC 204 ServiceSuccess");
+                let [.., done] = &mut self.script;
+                *done = done.wrapping_add(1);
                 if matches!(
                     service,
                     vendor::service::TRADE_BUY | vendor::service::TRADE_SELL

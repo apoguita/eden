@@ -249,6 +249,12 @@ impl EffectHost {
         u32::try_from(self.epoch.elapsed().as_millis()).unwrap_or(u32::MAX)
     }
 
+    /// OURS: every agent's effects and the clock their ticks are on, for a
+    /// Python script.
+    pub fn script_effects(&self) -> (&BuffStore, u32) {
+        (&self.store, self.now_ms())
+    }
+
     /// The controlled agent (`409 MapData`): the list is rebuilt for it
     /// (the agent set) and the monitor opens.
     pub fn set_controlled(&mut self, tree: &mut Tree, agent: Option<u32>, rows: &dyn SkillRows) {
@@ -471,6 +477,11 @@ impl EffectHost {
             .get(&agent)
             .copied()
             .unwrap_or(eden_client::qol::chat_commands::MORALE_NONE)
+    }
+
+    /// OURS: how many minions `agent` controls, for scripts; 0 when none came.
+    pub fn minions_of(&self, agent: u32) -> u32 {
+        self.minions.get(&agent).copied().unwrap_or(0)
     }
 
     /// (GWToolbox's Bonds widget, `GetPlayerBuffs`): `agent`'s

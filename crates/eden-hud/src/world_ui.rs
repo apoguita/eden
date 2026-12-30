@@ -97,6 +97,12 @@ pub struct WorldUi {
     priest_items_shot: bool,
     dialog: Option<LogoutDialog>,
     requests: Vec<WorldRequest>,
+    /// OURS: see [`script_events`].
+    script_events: script_events::ScriptEvents,
+    /// OURS: the ping, current and average, for scripts.
+    script_ping: Option<(u32, u32)>,
+    /// OURS: see [`script_view`].
+    script_commands: script_view::ScriptCommands,
     /// The loading screen while it fades out over the world.
     pub loading: LoadingHost,
     /// The forms file, for the loading screen's placement.
@@ -1530,6 +1536,10 @@ mod pcon_names;
 mod pcons;
 mod pumps;
 pub mod reopen;
+/// OURS: what a script sees of an agent.
+pub mod script_events;
+pub mod script_order;
+pub mod script_view;
 mod skill_stats;
 // GWToolbox's skill bar effect monitor.
 mod skillbar_effects;

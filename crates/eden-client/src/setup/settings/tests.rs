@@ -462,3 +462,26 @@ fn every_option_comes_back_from_a_backup() {
     let reset = set.restored_from(&Settings::new());
     assert_eq!(model(&reset).0, OptionsPrefs::new());
 }
+
+/// OURS: `[python]` is off without its switch, and its keys have their types.
+#[test]
+fn the_python_script_is_off_by_default() {
+    assert!(!Settings::new().python().enabled);
+    let given = Settings::parse("[python]\nscript = 'a.py'\n").expect("parses");
+    assert!(
+        !given.python().enabled,
+        "a script alone switches nothing on"
+    );
+    assert_eq!(given.python().script, Some(PathBuf::from("a.py")));
+    let on = Settings::parse("[python]\nenabled = true\n").expect("parses");
+    assert!(on.python().enabled && !on.python().no_widgets);
+    let bare = Settings::parse("[python]\nwidgets = false\n").expect("parses");
+    assert!(bare.python().no_widgets);
+    for wrong in [
+        "[python]\nenabled = 1\n",
+        "[python]\nhome = 3\n",
+        "python = 1\n",
+    ] {
+        assert!(Settings::parse(wrong).is_err(), "{wrong}");
+    }
+}

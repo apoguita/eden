@@ -25,8 +25,16 @@ const LUXON: usize = 1;
 #[derive(Debug, Default)]
 pub(crate) struct FactionWarningHost {
     faction: FactionWarn,
-    /// `234`/`235`: the Kurzick and Luxon caps.
-    caps: [u32; 2],
+    /// `234`/`235`: the Kurzick and Luxon caps. OURS: then Balthazar's and the
+    /// Imperial one, for scripts.
+    caps: [u32; 4],
+}
+
+impl FactionWarningHost {
+    /// OURS: the caps, for scripts; 0 until the game tells.
+    pub(super) const fn caps(&self) -> [u32; 4] {
+        self.caps
+    }
 }
 
 /// The warning's chat text in `language`.
@@ -53,7 +61,7 @@ fn warning_text(w: Warning, language: Language) -> String {
 }
 
 impl super::WorldUi {
-    /// The item feed's faction caps (`234` Kurzick, `235` Luxon).
+    /// The item feed's faction caps (from `234` Kurzick).
     pub(super) fn faction_warning_item(&mut self, m: &ItemMessage) {
         if let ItemMessage::FactionMax { faction, max } = m
             && let Some(cap) = self.faction_warning.caps.get_mut(faction.char_faction())
@@ -124,6 +132,6 @@ mod tests {
             faction: FactionPoints::Nomad,
             max: 12_000,
         });
-        assert_eq!(ui.faction_warning.caps, [0, 12_000]);
+        assert_eq!(ui.faction_warning.caps, [0, 12_000, 0, 0]);
     }
 }

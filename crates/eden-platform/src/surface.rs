@@ -250,6 +250,15 @@ impl WindowTarget {
         &self.window
     }
 
+    /// OURS: the window's `HWND`, for scripts (`eden-python`).
+    #[cfg(windows)]
+    pub fn win32_handle(&self) -> Option<isize> {
+        match self.window.window_handle().ok()?.as_raw() {
+            raw_window_handle::RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
+            _ => None,
+        }
+    }
+
     /// The drawable area, in physical pixels.
     pub fn size(&self) -> SurfaceSize {
         let size = self.window.inner_size();

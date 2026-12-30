@@ -321,6 +321,16 @@ fn chars_of(text: &UiText) -> Vec<char> {
         .collect()
 }
 
+impl super::HudHost {
+    /// OURS: to the own guild hall, for a Python script; `false` from a world
+    /// without the way.
+    pub(in crate::world_ui) fn travel_to_hall(&mut self) -> bool {
+        let can = self.guild.can_travel_hall();
+        self.travel.maps.guild_hall |= can;
+        can
+    }
+}
+
 impl WorldUi {
     /// `CmdTP` — an alias, a map id or a district
     /// (`travel::tp`), or a user destination (`/tp fav<n>`,

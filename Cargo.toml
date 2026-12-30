@@ -79,6 +79,7 @@ eden-world = { path = "crates/eden-world" }
 eden-hud = { path = "crates/eden-hud" }
 eden-cli = { path = "crates/eden-cli" }
 eden-ui = { path = "crates/eden-ui" }
+eden-python = { path = "crates/eden-python" }
 eden-locale = { path = "crates/eden-locale" }
 eden-audio = { path = "crates/eden-audio" }
 

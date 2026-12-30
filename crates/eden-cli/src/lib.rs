@@ -112,7 +112,10 @@ pub(crate) use eden_world::prop_clock;
 pub(crate) use eden_world::prop_lamps;
 // Desktop notifications on the shell's window.
 pub(crate) use eden_mapdraw::ray;
+/// OURS: the Python script's host.
+mod python;
 mod replay;
+mod script_windows;
 // `report` and the line stamp.
 pub(crate) use eden_base::report;
 // Environment names and shared constants.

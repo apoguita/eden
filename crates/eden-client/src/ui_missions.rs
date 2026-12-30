@@ -119,6 +119,20 @@ pub enum UiMissionsError {
     Shape,
 }
 
+/// The mission data table's bytes, [`STRIDE`] a row.
+pub(crate) fn raw_rows(game_exe: &Path) -> Result<Vec<u8>, UiMissionsError> {
+    let program =
+        eden_exedata::program::open(game_exe).map_err(|e| UiMissionsError::Exe(e.to_string()))?;
+    let table = program.find(TABLE).map_err(|_| UiMissionsError::Shape)?;
+    let rows = table.bytes.chunks(STRIDE).len();
+    if usize::try_from(table.stride).ok() != Some(STRIDE)
+        || u32::try_from(rows).ok() != Some(table.count)
+    {
+        return Err(UiMissionsError::Shape);
+    }
+    Ok(table.bytes.to_vec())
+}
+
 impl MissionNames {
     /// Locates the mission data table in `game_exe` by anchor and keeps each
     /// row's `name_id`.
@@ -129,17 +143,7 @@ impl MissionNames {
     /// [`UiMissionsError::Shape`] if the table is not found or its stride is
     /// not [`STRIDE`]. A caller that gets one uses [`MissionNames::empty`].
     pub fn open(game_exe: &Path) -> Result<Self, UiMissionsError> {
-        let program = eden_exedata::program::open(game_exe)
-            .map_err(|e| UiMissionsError::Exe(e.to_string()))?;
-        let table = program.find(TABLE).map_err(|_| UiMissionsError::Shape)?;
-        if usize::try_from(table.stride).ok() != Some(STRIDE) {
-            return Err(UiMissionsError::Shape);
-        }
-        let names = Self::from_rows(table.bytes)?;
-        if u32::try_from(names.len()).ok() != Some(table.count) {
-            return Err(UiMissionsError::Shape);
-        }
-        Ok(names)
+        Self::from_rows(&raw_rows(game_exe)?)
     }
 
     /// The `name_id` of each [`STRIDE`]-byte row of `bytes`.

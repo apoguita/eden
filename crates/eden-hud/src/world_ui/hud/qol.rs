@@ -1038,7 +1038,10 @@ impl WorldUi {
 
     /// Agent `agent`'s player row's badge word (none for an
     /// agent that is no player).
-    fn qol_badges_of(&self, agent: u32) -> eden_client::qol::beta_modes::BetaModes {
+    pub(in crate::world_ui) fn qol_badges_of(
+        &self,
+        agent: u32,
+    ) -> eden_client::qol::beta_modes::BetaModes {
         self.agent_player_id(agent)
             .and_then(|p| u16::try_from(p).ok())
             .map_or_default(|p| self.hud.qol.badges.get(p))

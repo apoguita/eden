@@ -166,6 +166,62 @@ pub fn player_model_state(content: Option<&crate::map_load::content::MapContent>
         .map(eden_client::agent_model::AgentAnimator::agent_flags)
 }
 
+/// OURS: the way from a point to another as a click on the ground walks it, for
+/// scripts; `None` when there is none.
+pub fn path_between(
+    content: Option<&crate::map_load::content::MapContent>,
+    [from, to]: [eden_pathing::MapPoint; 2],
+) -> Option<Vec<eden_pathing::MapPoint>> {
+    use eden_pathing::{PathOutcome, SearchLimits, path_to_point};
+    // A script's way may cross the whole map: no cost is too high.
+    let limits = SearchLimits {
+        max_cost: f32::MAX,
+        max_count: 4096,
+    };
+    let mut live = live_mut_of(content)?;
+    let live = &mut *live;
+    let session = live.session.as_ref()?;
+    let nav = live.session_player.navmesh(session)?;
+    match path_to_point(nav.map(), nav.blocked(), from, to, limits) {
+        // Scripts often do not know the goal's plane: its place on another is it.
+        PathOutcome::Found(way) | PathOutcome::Partial(way) => {
+            Some(way.iter().map(|step| step.point).collect())
+        }
+        // One that ends short of the goal is no way there.
+        PathOutcome::Walked(_) | PathOutcome::NoPath(_) => None,
+    }
+}
+
+/// OURS: agent `id`'s `model_state` and `weapon_type` (GWCA's `AgentLiving`),
+/// for scripts; `None` while it is not drawn.
+pub fn agent_state(
+    content: Option<&crate::map_load::content::MapContent>,
+    id: u32,
+) -> Option<(u32, u8)> {
+    let live = live_of(content)?;
+    let flags = live.world.animator(id)?.agent_flags();
+    Some((flags, live.weapon_sounds.get(&id).copied().unwrap_or(0)))
+}
+
+/// OURS: what agent `id` holds in its two hands, for scripts
+/// ([`eden_session::SessionWorld::hand_items`]).
+pub fn agent_hands(
+    content: Option<&crate::map_load::content::MapContent>,
+    id: u32,
+) -> Option<[(u32, u8); 2]> {
+    live_of(content)?.session.as_ref()?.hand_items(id)
+}
+
+/// OURS: the width and height of agent `id`'s box (GWCA's `width1` and
+/// `height1`), for scripts: its pick cylinder, as in the Info window. `None`
+/// while it is not drawn.
+pub fn agent_size(
+    content: Option<&crate::map_load::content::MapContent>,
+    id: u32,
+) -> Option<[f32; 2]> {
+    super::hud::model_size(&live_of(content)?.world, id)
+}
+
 /// The window's agent view: new models load off the frame thread
 /// ([`super::model_loads`]) from the content's FIRST sync on. A map's first sync is
 /// its first `MapView::aim`, which runs before its first [`super::input::walk_frame`]; left
@@ -235,6 +291,19 @@ pub fn spawn_blocked_drops(content: Option<&crate::map_load::content::MapContent
 /// The loaded map's pick (the quest ribbon's heights); `None` without one.
 pub fn map_pick(content: Option<&crate::map_load::content::MapContent>) -> Option<&MapPick> {
     inner_of(content)?.pick.as_ref()
+}
+
+/// OURS: the instance map's path map, for scripts; `None` before it loads.
+pub fn with_path_map<R>(
+    content: Option<&crate::map_load::content::MapContent>,
+    read: impl FnOnce(&eden_pathing::PathMap) -> R,
+) -> Option<R> {
+    let mut live = live_mut_of(content)?;
+    let live = &mut *live;
+    let session = live.session.as_ref()?;
+    live.session_player
+        .navmesh(session)
+        .map(|navmesh| read(navmesh.map()))
 }
 
 pub use eden_base::frame_timing::AgentStages;

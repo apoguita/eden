@@ -1473,6 +1473,18 @@ impl SessionWorld {
         shared.items.get(&id).map(|data| data.item_type)
     }
 
+    /// OURS: what `agent` holds in its weapon hand and its off-hand, for
+    /// scripts: the item's id and type, 0 for none. `None`: not told.
+    pub fn hand_items(&self, agent: u32) -> Option<[(u32, u8); 2]> {
+        let shared = self.lock()?;
+        let slots = shared.equipment.get(&agent)?;
+        Some([0, 1].map(|slot| {
+            let id = slots.get(slot).copied().unwrap_or(0);
+            let known = shared.items.get(&id).filter(|_| id != 0);
+            (id, known.map_or(0, |data| data.item_type))
+        }))
+    }
+
     /// The item ids `agent` wears by `EquipSlot` index (0: empty), as its
     /// equipment messages set them: all slots (`110`, `111`), or a
     /// monster's two hands alone (`109`). `None`: none came for it. The

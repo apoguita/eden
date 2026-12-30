@@ -1,0 +1,83 @@
+# Reforged's own call | the order the adapter makes of it | what Eden sends.
+# test_adapter.py checks the first half, eden-hud's script_order.rs the second.
+# An empty third part: Eden does it itself. Hard mode is refused in the test's
+# world, which has not unlocked it.
+Map.TravelToRegion(55, 2, 1, 3) | travel	55	2	1	3 | Item(Game(TravelMission { mission: 55, territory: 2, district: 1, language: 3, flag: 1 }))
+Map.TravelGH() | guild_hall | 
+Map.LeaveGH() | leave_hall | Item(Game(TravelMissionLogin { flag: 1 }))
+Map.EnterChallenge() | enter_mission | Party(EnterMission)
+Player.SendDialog(0x84) | dialog	132 | Item(Game(InteractResponse { option: 132 }))
+Player.SendDialog('0x81') | dialog	129 | Item(Game(InteractResponse { option: 129 }))
+Player.BuySkill(153) | dialog	167772313 | Item(Game(InteractResponse { option: 167772313 }))
+Player.SetActiveTitle(5) | title	5 | Item(Game(SetTitle { title: 5 }))
+Player.RemoveActiveTitle() | no_title | Item(Game(SetTitleNone))
+Player.DepositFaction(0) | faction	0	5000 | Item(Game(GuildAdjustFaction { value: 0, faction: 0, amount: 5000 }))
+Player.ChangeTarget(11) | target	11 | 
+Player.Interact(12) | interact	12	0 | StopClientControl + Item(Game(Interact { agent: 12, call: 0 }))
+Player.SendChatCommand('dance') | chat	/dance | Chat { agent: 0, .. }
+Player.SendChat('#', 'hello') | chat	#hello | Chat { agent: 0, .. }
+Player.SendWhisper('Some One', 'hello') | chat	"Some One,hello | Chat { agent: 0, .. }
+Party.LeaveParty() | leave_party | Party(Leave)
+Party.ReturnToOutpost() | return | Item(Game(SelectOffer))
+Party.SetHardMode() | hard_mode	1 | refused
+Party.SearchParty(1, 'monk') | search	1	monk | Item(Game(SearchBegin { mode: 1, text: WireText { len: 4, .. }, value: 0 }))
+Party.SearchPartyCancel() | search_end | Item(Game(SearchEnd))
+Party.RespondToPartyRequest(4, True) | accept_party	4 | Party(InviteAccept(4))
+Party.Players.InvitePlayer(12) | invite	12 | Party(InviteMember(12))
+Party.Players.InvitePlayer('Some One') | chat	/invite Some One | Chat { agent: 0, .. }
+Party.Players.KickPlayer(4) | kick_player	4 | Party(Kick(4))
+Party.Heroes.AddHero(6) | add_hero	6 | Item(Game(HeroActivate { hero: 6 }))
+Party.Heroes.KickHero(6) | kick_hero	6 | Party(HeroDeactivate(6))
+Party.Heroes.KickAllHeroes() | kick_hero	40 | Party(HeroDeactivate(40))
+Party.Heroes.UseSkill(21, 1, 11) | hero_skill	21	1	0	11 | Skill(HeroPrioritize { agent: AgentId(21), skill: SkillId(1), copy: 0, target: AgentId(11) })
+Party.Heroes.SetSkillAIEnabled(21, 1, False) | hero_ai	21	0 | Skill(HeroDisableAi { agent: AgentId(21), hot_key: 0 })
+Party.Heroes.FlagHero(21, 10, 20) | flag	21	10.0	20.0 | Item(Game(MoveToPoint { agent: 21, x_bits: 1092616192, y_bits: 1101004800, plane: 0 }))
+Party.Heroes.UnflagHero(21) | flag	21	inf	inf | Item(Game(MoveToPoint { agent: 21, x_bits: 2139095040, y_bits: 2139095040, plane: 0 }))
+Party.Heroes.FlagAllHeroes(10, 20) | flag_all	10.0	20.0 | Item(Game(MoveToPointParty { x_bits: 1092616192, y_bits: 1101004800, plane: 0 }))
+Party.Heroes.UnflagAllHeroes() | flag_all	inf	inf | Item(Game(MoveToPointParty { x_bits: 2139095040, y_bits: 2139095040, plane: 0 }))
+Party.Heroes.SetHeroBehavior(21, 2) | hero_mode	21	2 | Item(Game(CommandAiMode { agent: 21, mode: 2 }))
+Party.Henchmen.AddHenchman(3) | add_henchman	3 | Party(InviteHenchman(3))
+Party.Henchmen.KickHenchman(3) | kick_henchman	3 | Party(RemoveHenchman(3))
+Quest.SetActiveQuest(9) | quest	9 | 
+Quest.AbandonQuest(9) | abandon_quest	9 | Item(QuestAbort { quest: 9 })
+Quest.RequestQuestInfo(9) | quest_text	9 | Item(QuestDesc { quest: 9 })
+SkillBar.ChangeHeroSecondary(0, 3) | profession	10	3 | Item(Game(SetProfessionSecondary { agent: 10, profession: 3 }))
+Trading.Trader.RequestQuote(70) | quote	12	0			0	70	 | Item(Transact(Propose { transaction: 12, flag: 0, give: TransactSide { gold: 0, count: 0, items: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, recv: TransactSide { gold: 0, count: 1, items: [70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }))
+Trading.Trader.RequestSellQuote(70) | quote	13	0	70		0		 | Item(Transact(Propose { transaction: 13, flag: 0, give: TransactSide { gold: 0, count: 1, items: [70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, recv: TransactSide { gold: 0, count: 0, items: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }))
+Trading.Trader.BuyItem(70, 100) | trade	12	100			0	70	 | Item(Transact(Quantity { transaction: 12, give: TransactSide { gold: 100, count: 0, items: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, recv: TransactSide { gold: 0, count: 1, items: [70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }))
+Trading.Trader.SellItem(70, 100) | trade	13	0	70		100		 | Item(Transact(Quantity { transaction: 13, give: TransactSide { gold: 0, count: 1, items: [70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, recv: TransactSide { gold: 100, count: 0, items: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }))
+Trading.Merchant.BuyItem(70, 100) | trade	1	100			0	70	 | Item(Transact(Quantity { transaction: 1, give: TransactSide { gold: 100, count: 0, items: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, recv: TransactSide { gold: 0, count: 1, items: [70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }))
+Trading.Merchant.SellItem(70, 100) | trade	11	0	70		100		 | Item(Transact(Quantity { transaction: 11, give: TransactSide { gold: 0, count: 1, items: [70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, recv: TransactSide { gold: 100, count: 0, items: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }))
+Trading.Crafter.CraftItem(70, 100, [71, 72], [2, 50]) | trade	3	100	71,72	2,50	0	70	 | Item(Transact(Quantity { transaction: 3, give: TransactSide { gold: 100, count: 2, items: [71, 72, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [2, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, recv: TransactSide { gold: 0, count: 1, items: [70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }))
+Trading.Collector.ExchangeItem(70, 0, [71], [5]) | trade	2	0	71	5	0	70	 | Item(Transact(Quantity { transaction: 2, give: TransactSide { gold: 0, count: 1, items: [71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, recv: TransactSide { gold: 0, count: 1, items: [70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], quantities: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }))
+Inventory.IdentifyItem(70, 71) | identify	71	70 | Item(Interact { tool: 71, item: 70 })
+PyItem.salvage_start(71, 70) | salvage	71	70 | Item(SalvageBegin { inventory: 1, kit: 71, item: 70 })
+PyItem.salvage_materials() | salvage_materials | Item(SalvageMaterial)
+Inventory.UseItem(70) | use_item	70 | Item(Use { item: 70 })
+Inventory.EquipItem(70, 10) | equip	70	10 | Item(Equip { item: 70 })
+Inventory.EquipItem(70, 21) | equip	70	21 | Item(EquipHero { agent: 21, item: 70 })
+Inventory.DropItem(70, 1) | drop	70	1 | Item(Drop { item: 70, quantity: 1 })
+Inventory.DestroyItem(70) | destroy	70 | Item(Destroy { item: 70 })
+Inventory.DropGold(5) | drop_gold	5 | Item(DropGold { amount: 5 })
+Inventory.DepositGold(50) | gold	450	950 | Item(TransferGold { character: 450, storage: 950 })
+Inventory.WithdrawGold(50) | gold	550	850 | Item(TransferGold { character: 550, storage: 850 })
+Effects.DropBuff(4) | drop_buff	44 | Item(CancelBuff { buff_id: 44 })
+Party.SetTickasToggle(True) | listener	tick_toggle	1 | 
+PyListeners.enable('cinematic_skip') | listener	cinematic_skip	1 | 
+PyListeners.set_faction_warn_percent(80) | listener	faction_warn_percent	80 | 
+PyMap.travel_to_district(55, 5, 2) | travel	55	2	2	3 | Item(Game(TravelMission { mission: 55, territory: 2, district: 2, language: 3, flag: 1 }))
+PyMap.cancel_enter_challenge() | cancel_enter | Item(Game(RedirectCancel))
+PyTrade.open_trade_window(12) | trade_ask	12 | Trade(Abort) + Trade(Request { agent: 12 })
+PyTrade.offer_item(70, 1) | trade_offer	70	1 | Trade(OfferItem { item: 70, quantity: 1 })
+PyTrade.submit_offer(10) | trade_submit	10 | Trade(Submit { gold: 10 })
+PyTrade.accept_trade() | trade_accept | Trade(Confirm)
+PyTrade.cancel_trade() | trade_cancel | Trade(Abort)
+Party.Pets.SetPetBehavior(1, 0) | pet	1	0 | Item(Game(CommandAiMode { agent: 31, mode: 1 }))
+PyEffects.get_drunk_af(5, 0) | drunk	5	0 | 
+Map.Travel(55) | travel	55	2	0	3 | Item(Game(TravelMission { mission: 55, territory: 2, district: 0, language: 3, flag: 1 }))
+Player.Interact(11) | interact	11	0 | StopClientControl + Item(Game(Attack { agent: 11, call: 0 }))
+Player.Interact(11, True) | interact	11	1 | StopClientControl + Item(Game(Attack { agent: 11, call: 1 }))
+Player.Interact(13) | interact	13	0 | StopClientControl + Item(Game(Pickup { agent: 13, call: 0 }))
+Player.Interact(99) | interact	99	0 | 
+SkillBar.UseSkill(1, 11) | skill	0	11 | StopClientControl + Skill(OrderSkill { skill: SkillId(1), copy: 0, target: AgentId(11), alert: false })
+SkillBar.UseSkill(8, 11) | skill	7	11 | StopClientControl + Skill(OrderAttackSkill { skill: SkillId(8), copy: 0, target: AgentId(11), alert: false })

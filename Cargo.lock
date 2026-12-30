@@ -730,6 +730,7 @@ dependencies = [
  "eden-network",
  "eden-pathing",
  "eden-platform",
+ "eden-python",
  "eden-render",
  "eden-session",
  "eden-store",
@@ -1033,6 +1034,14 @@ dependencies = [
  "eden-network",
  "thiserror 2.0.27",
  "tracing",
+]
+
+[[package]]
+name = "eden-python"
+version = "0.0.1"
+dependencies = [
+ "thiserror 2.0.27",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

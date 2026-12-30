@@ -103,6 +103,8 @@ mod retail;
 /// caller holding only this crate (the `path_query` fuzz target) can parse a
 /// map and ask a walk.
 pub use eden_assets::map::PathChunk;
+/// A plane as [`PathMap::plane`] gives it.
+pub use eden_assets::map::path::Plane;
 pub use eden_math::Vec2;
 
 pub use api::{OBSTACLE_CELL, obstacle_at, path_to_point, path_walkable};

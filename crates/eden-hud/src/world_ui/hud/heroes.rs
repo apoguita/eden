@@ -477,6 +477,11 @@ impl HeroHost {
         std::mem::take(&mut self.orders)
     }
 
+    /// OURS: an agent's priority target, 0 for none.
+    pub(super) fn target(&self, agent: u32) -> u32 {
+        self.targets.get(&agent).copied().unwrap_or(0)
+    }
+
     /// `agent`'s AI mode as the server last said (`114` / `98`).
     pub(crate) fn mode(&self, agent: u32) -> Option<u32> {
         self.modes.get(&agent).copied()

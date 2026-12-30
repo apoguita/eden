@@ -219,6 +219,15 @@ impl CharacterName {
         &self.0
     }
 
+    /// OURS: the name's UTF-16 units for the account holder's own Python
+    /// scripts, which run inside Eden (`eden-cli`'s `python::answers` alone).
+    /// Units and not text, as the other names a script asks for; never a log
+    /// line or an error message.
+    #[must_use]
+    pub fn units_for_script(&self) -> Vec<u16> {
+        self.0.encode_utf16().collect()
+    }
+
     /// The name as a value the chat's suggestions offer for `/reroll`. The
     /// text moves from one redacted value to another, whose `Debug` holds
     /// none of it; crate-private, for `qol::reroll::values` alone.

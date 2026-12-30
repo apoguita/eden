@@ -144,6 +144,7 @@ pub mod score_keeper;
 // Sharing settings through a file: the marks and the export.
 pub mod share;
 // The client's second-factor dialog's texts and rules.
+pub mod script_files;
 pub mod second_factor;
 // `[servers]` and `-authsrv`, checked.
 pub mod servers;

@@ -110,6 +110,10 @@ struct ShellCore {
     /// The mission and mission map kind of the last join's `409`
     /// ([`ShellCore::instance`]).
     loaded: Option<(u32, u32)>,
+    /// OURS: the last `409` for scripts, and how many came since the last join.
+    /// It may be read a frame before its join, which then must not drop it.
+    told: Option<(u32, u32)>,
+    told_since_join: u32,
     /// The last map-load reading the screens were given.
     progress: Option<f32>,
     /// The login's account prefs blob (`AtoC 22`, read only): the world's
@@ -162,11 +166,39 @@ impl ShellCore {
         )
     }
 
+    /// OURS: for scripts, the mission and whether it is an outpost, once this
+    /// instance's `409` said so. `None` until then: a script is not told a
+    /// guess. The offline flow has no `409`; `offline` is its view's answer.
+    fn entered(&self, offline: Option<bool>) -> Option<(u32, bool)> {
+        let join = self.join?;
+        match self.told {
+            Some((mission, eden_client::instance::OUTPOST)) => Some((mission, true)),
+            Some((mission, eden_client::instance::EXPLORABLE)) => Some((mission, false)),
+            Some(_) => None,
+            None => offline.map(|outpost| (join.map_id, outpost)),
+        }
+    }
+
+    /// The next instance's join: the last one's `409` goes. OURS: for the
+    /// scripts it goes only when it is not this instance's already.
+    fn joined(&mut self, join: GameJoin) {
+        // One `409` is the last join's; a second is already this one's.
+        let last = u32::from(self.join.is_some());
+        self.told_since_join = self.told_since_join.saturating_sub(last).min(1);
+        if self.told_since_join == 0 {
+            self.told = None;
+        }
+        self.join = Some(join);
+        self.loaded = None;
+    }
+
     /// Takes the last `409` of this frame's map messages.
     fn map_data(&mut self, messages: &[eden_link::game::MapMessage]) {
         for message in messages {
             if let eden_link::game::MapMessage::InstanceInfo { mission, map, .. } = *message {
                 self.loaded = Some((u32::from(mission), u32::from(map)));
+                self.told = self.loaded;
+                self.told_since_join = self.told_since_join.saturating_add(1);
             }
         }
     }
@@ -179,6 +211,8 @@ impl ShellCore {
             leaving: false,
             join: None,
             loaded: None,
+            told: None,
+            told_since_join: 0,
             progress: None,
             account_prefs: None,
             account_windows: None,
@@ -277,8 +311,7 @@ impl ShellCore {
                 }
             }
             SessionUpdate::Flow(FlowUpdate::GameJoin(join)) => {
-                self.join = Some(*join);
-                self.loaded = None;
+                self.joined(*join);
                 // A redirect's territory (kept on −3); the account join's is
                 // its request's (`Session::current_territory`).
                 if let Some(t) = join.territory {
@@ -474,6 +507,8 @@ struct Shell {
     /// Session updates a minimised tick held back: a map change and what came
     /// after it, for the next frame ([`Shell::pump_updates`]).
     held_updates: Vec<FlowUpdate<eden_client::world::WorldEvent>>,
+    /// OURS: the Python script, when switched on (`crate::python`).
+    scripts: crate::python::ScriptHost,
 }
 
 /// Splits `updates` at the first one that changes the place (a stage change or
@@ -538,6 +573,45 @@ impl Shell {
             qol_window: crate::qol_window::QolWindow::default(),
             toast_window: crate::toast_window::ToastWindow::default(),
             held_updates: Vec::new(),
+            scripts: crate::python::ScriptHost::from_profile(),
+        }
+    }
+
+    /// OURS: the script's frame, after the world's own. Off without its switch.
+    fn script_frame(&mut self) {
+        if !self.scripts.on() {
+            return;
+        }
+        let offline = self.host.offline_player().is_some();
+        let state = match &mut self.hosted {
+            Hosted::World(view) if self.world_load.is_none() => {
+                let offline = offline.then(|| view.instance_outpost());
+                self.core.entered(offline).and_then(|(mission, outpost)| {
+                    let world = self.host.world();
+                    crate::python::state(&mut self.scripts, view, &world, mission, outpost)
+                })
+            }
+            _ => None,
+        };
+        let window = self.window.as_deref();
+        let view = match &mut self.hosted {
+            Hosted::World(view) if state.is_some() => Some(&mut **view),
+            _ => None,
+        };
+        for order in self
+            .scripts
+            .frame(state.as_ref(), view, &self.ctx, window, self.size)
+        {
+            match (order, &mut self.hosted) {
+                // As the `Move` hotkey's walk; none while the view is detached.
+                (eden_python::Order::Move(at), Hosted::World(view)) if !view.detached() => {
+                    view.walk_to(at);
+                }
+                (eden_python::Order::Do(name, words), Hosted::World(view)) => {
+                    view.world_ui(|ui, tree, _| ui.script_order(tree, &name, &words));
+                }
+                _ => {}
+            }
         }
     }
 
@@ -1382,6 +1456,8 @@ impl Shell {
 /// panics if asked), and the first run sends the atlas whole by itself. The
 /// font texture is allocated empty (`[0, 0]`) until that run sets it.
 pub(crate) fn resend_font_atlas(ctx: &egui::Context) {
+    // OURS: the scripts' textures were sent once too.
+    crate::script_windows::resend(ctx);
     let sent = ctx
         .tex_manager()
         .read()
@@ -1493,6 +1569,8 @@ impl SurfaceHandler for Shell {
                 // frame's pointer input.
                 let mut input = input;
                 view.world_ui(|ui, tree, _| ui.gamepad_pointer(tree, &mut input));
+                // OURS: the scripts' windows are over the game's.
+                self.scripts.input(&mut input, self.ctx.pixels_per_point());
                 let out = view.frame(input);
                 crate::frame_watch::mark("shell: world view frame");
                 self.follow_world_ui();
@@ -1507,6 +1585,7 @@ impl SurfaceHandler for Shell {
                 window: None,
             },
         };
+        self.script_frame();
         // The session moves and a load finishes with no input.
         if self.world_load.is_some() || matches!(self.hosted, Hosted::World(_)) {
             out.repaint_after = out.repaint_after.min(POLL);
@@ -1530,6 +1609,7 @@ impl SurfaceHandler for Shell {
         if !held && matches!(self.hosted, Hosted::World(_)) {
             eden_platform::loop_step("shell tick: world ui");
             self.follow_world_ui();
+            self.script_frame();
         }
         eden_platform::loop_step("shell tick: window notices");
         self.follow_window_notices();
@@ -1556,6 +1636,7 @@ impl SurfaceHandler for Shell {
         if let Some(load) = self.world_load.take() {
             load.cancel();
         }
+        self.scripts.end();
         // Before the renderer goes.
         crate::pipeline_cache_file::save_at_exit();
         drop(self.drop_hosted());
@@ -1564,14 +1645,15 @@ impl SurfaceHandler for Shell {
     fn keyboard_captured(&self) -> bool {
         match &self.hosted {
             Hosted::Screens(screens) => screens.keyboard_captured(),
-            Hosted::World(view) => view.keyboard_captured(),
+            // OURS: a script's text box holds the keys, before the walk and chat.
+            Hosted::World(view) => !self.scripts.takes_keys() && view.keyboard_captured(),
             Hosted::Nothing => false,
         }
     }
 
     fn camera_press(&self, button: egui::PointerButton) -> bool {
         match &self.hosted {
-            Hosted::World(view) => view.camera_press(button),
+            Hosted::World(view) => !self.scripts.takes_mouse() && view.camera_press(button),
             Hosted::Screens(_) | Hosted::Nothing => false,
         }
     }
@@ -1580,6 +1662,7 @@ impl SurfaceHandler for Shell {
         match &mut self.hosted {
             Hosted::Screens(screens) => screens.game_keyboard(event),
             Hosted::World(view) => {
+                self.scripts.note_game_key(&event);
                 // A keyboard key down or up: the pad may stop being the input.
                 if let GameKeyboard::Key { pressed, .. } = event {
                     view.world_ui(|ui, _, _| {

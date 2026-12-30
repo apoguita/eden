@@ -25,7 +25,7 @@ fn world_ui(content: &mut Box<dyn Content>) -> &mut WorldUi {
 }
 
 /// A record with no class flags.
-fn identity(model_id: u32, kind: AgentKind, team_token: u32) -> Identity {
+pub(super) fn identity(model_id: u32, kind: AgentKind, team_token: u32) -> Identity {
     Identity {
         model_id,
         kind,
@@ -36,7 +36,7 @@ fn identity(model_id: u32, kind: AgentKind, team_token: u32) -> Identity {
 }
 
 /// A view of the drawn `agents`: no viewpoint, an empty table.
-fn tag_view(own: Option<u32>, agents: Vec<super::TagAgent>) -> super::TagView {
+pub(super) fn tag_view(own: Option<u32>, agents: Vec<super::TagAgent>) -> super::TagView {
     super::TagView {
         camera: tag_camera(),
         viewpoint: None,
@@ -684,7 +684,7 @@ fn enter_on_a_typed_line_asks_for_a_chat_send() {
 }
 
 /// One synthetic agent for the name tags.
-fn tag_agent(id: u32, position: [f32; 3]) -> super::TagAgent {
+pub(super) fn tag_agent(id: u32, position: [f32; 3]) -> super::TagAgent {
     super::TagAgent {
         id,
         position,

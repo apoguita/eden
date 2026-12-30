@@ -182,6 +182,9 @@ impl WorldUi {
                 )) != 0,
             );
             self.skills.pump(&messages);
+            for m in &messages {
+                self.script_events.skill(m);
+            }
             // The Codex Arena's pool, kept for its battles too.
             for m in &messages {
                 if let &eden_link::game::SkillMessage::InventorySetSeal { seed, .. } = m {
@@ -271,6 +274,7 @@ impl WorldUi {
                 self.hud.log_message(Source::Event, m);
                 self.alcohol.pump(m);
                 self.pcons_item(m);
+                self.script_events.item(m);
                 // The dungeon / mission completions.
                 self.timers_item(m);
                 self.faction_warning_item(m);

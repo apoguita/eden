@@ -863,6 +863,58 @@ impl InventoryHost {
         std::mem::replace(&mut self.merchant_hidden.1, false)
     }
 
+    /// OURS: what a Python script does in a trade, as the window's buttons. `false`:
+    /// it cannot be done now.
+    pub fn script_trade(&mut self, tree: &mut Tree, act: ScriptTrade) -> bool {
+        let gold = self.store.gold().0;
+        let trade = self.store.trade();
+        let (open, submitted) = (trade.open, trade.submitted);
+        let done = match act {
+            ScriptTrade::Ask(agent) => {
+                self.close_trade(tree);
+                self.store.trade_mut().request(agent);
+                return true;
+            }
+            _ if !open => false,
+            ScriptTrade::Accept => self.store.trade_mut().confirm(),
+            ScriptTrade::Cancel => {
+                self.store.trade_mut().abort();
+                self.close_trade(tree);
+                return true;
+            }
+            ScriptTrade::Change => submitted && self.store.trade_mut().modify(0),
+            ScriptTrade::Submit(offered) => {
+                !submitted && offered <= gold && self.store.trade_mut().submit(offered)
+            }
+            ScriptTrade::Offer(item, quantity) => {
+                let Some(stack) = self.store.item(item).map(|item| item.quantity.max(1)) else {
+                    return false;
+                };
+                let quantity = if quantity == 0 { stack } else { quantity };
+                quantity <= stack && {
+                    self.offer_quantity(item, quantity);
+                    true
+                }
+            }
+            ScriptTrade::TakeBack(item) => {
+                let offered = trade.mine.items.iter().any(|offer| offer.item == item);
+                if offered {
+                    self.store.trade_mut().take_back(Some(item));
+                }
+                offered
+            }
+        };
+        if done {
+            self.refresh_trade(tree);
+        }
+        done
+    }
+
+    /// OURS: the trade with another player, for a Python script.
+    pub const fn trade(&self) -> &eden_client::inventory::trade::TradeSession {
+        self.store.trade()
+    }
+
     /// Which weapon sets the Weapon Sets dialog enables (the weapon bar's
     /// slots).
     pub fn weapon_sets(&self) -> [bool; equip_set::SETS] {
@@ -928,4 +980,23 @@ impl InventoryHost {
             .collect();
         InventoryView { bags }
     }
+}
+
+/// OURS: what a Python script does in a trade.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScriptTrade {
+    /// Asks the player with this agent.
+    Ask(u32),
+    /// Accepts both offers.
+    Accept,
+    /// Ends the trade.
+    Cancel,
+    /// Takes the submitted offer back.
+    Change,
+    /// Submits the offer with this gold.
+    Submit(u32),
+    /// Offers this many of an item, 0 for all.
+    Offer(u32, u16),
+    /// Takes an item out of the offer.
+    TakeBack(u32),
 }

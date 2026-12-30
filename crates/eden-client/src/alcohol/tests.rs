@@ -34,6 +34,9 @@ fn a_higher_level_adds_to_what_is_left() {
     t.drink(3, ALE, 120);
     assert_eq!(t.level(), 3);
     assert_eq!(t.display(120, true, false), Some(160));
+    // The same for scripts, which see sober once it is over.
+    assert_eq!(t.lasting(120), (3, 160));
+    assert_eq!(t.lasting(280), (0, 0));
 }
 
 #[test]

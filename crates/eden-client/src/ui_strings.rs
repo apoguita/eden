@@ -502,6 +502,13 @@ impl WireText {
         &self.0
     }
 
+    /// OURS: the units, for a Python script in this process
+    /// (`eden-cli`'s `python`), which decodes them itself. Never logged.
+    #[must_use]
+    pub fn script_units(&self) -> &[u16] {
+        &self.0
+    }
+
     /// The units as an Agent Appearance rule
     /// compares them ([`crate::qol::agent_appearance::enc_name_hash`]); the
     /// units stay sealed.
@@ -1289,7 +1296,7 @@ pub(crate) trait TextFiles: Send + 'static {
 }
 
 /// The retail source: the file-id table's rows over the archive.
-struct ArchiveFiles {
+pub(crate) struct ArchiveFiles {
     source: Arc<dyn eden_store::AssetSource>,
     /// Per language slot, the row's file ids (`FileIdTable::columns` of them),
     /// or `None` for a NULL row.
@@ -1297,10 +1304,17 @@ struct ArchiveFiles {
 }
 
 impl ArchiveFiles {
+    pub(crate) const fn new(
+        source: Arc<dyn eden_store::AssetSource>,
+        rows: Vec<Option<Vec<u32>>>,
+    ) -> Self {
+        Self { source, rows }
+    }
+
     /// The strings-per-file count, read from the archive: the record count the
     /// first text file walks to (`language`'s, else the first populated
     /// row's). The format carries no count and Eden keeps none.
-    fn strings_per_file(&self, language: Language) -> Result<u32, StringServiceError> {
+    pub(crate) fn strings_per_file(&self, language: Language) -> Result<u32, StringServiceError> {
         let first_populated = self
             .rows
             .iter()

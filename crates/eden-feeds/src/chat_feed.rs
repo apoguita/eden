@@ -930,6 +930,11 @@ impl ChatHost {
         }
     }
 
+    /// OURS: the rows' texts, oldest first, for a Python script.
+    pub fn row_keys(&self) -> impl Iterator<Item = eden_client::ui_strings::StringKey> {
+        self.model.lines().map(eden_client::chat::ChatLine::key)
+    }
+
     /// The window is closed (the log alone), or there is none.
     pub fn is_closed(&self) -> bool {
         self.window

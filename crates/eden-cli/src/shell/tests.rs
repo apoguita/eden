@@ -781,3 +781,55 @@ fn the_first_world_knows_its_map_before_its_renderer() {
     let map = view.world_ui(|ui, _, _| ui.day_inputs().map);
     assert_eq!(map, Some(638));
 }
+
+/// OURS: a script gets no map before the server named the instance, so it
+/// never takes an outpost for an explorable area.
+#[test]
+fn a_script_waits_for_the_instance_type() {
+    let mut core = ShellCore::new();
+    assert_eq!(core.entered(Some(true)), None, "no join");
+    let join = eden_client::session::flow::GameJoin {
+        map_id: 148,
+        mission_map: Some(1),
+        server: None,
+        territory: None,
+        prebuilt: false,
+    };
+    core.follow(&SessionUpdate::Flow(FlowUpdate::GameJoin(join)));
+    assert_eq!(core.entered(None), None, "the 409 is not here yet");
+    assert_eq!(core.entered(Some(true)), Some((148, true)), "offline");
+    core.told = Some((148, eden_client::instance::OUTPOST));
+    assert_eq!(core.entered(None), Some((148, true)));
+    core.told = Some((148, eden_client::instance::EXPLORABLE));
+    assert_eq!(core.entered(None), Some((148, false)));
+    core.told = Some((148, 2));
+    assert_eq!(core.entered(None), None, "loading");
+}
+
+/// OURS: walking through a doorway, the new instance's `409` may be read a
+/// frame before its join. **Fails if** that join drops it: a script then waits
+/// for the map for good.
+#[test]
+fn a_script_keeps_a_map_named_before_its_join() {
+    let join = |map_id| {
+        SessionUpdate::Flow(FlowUpdate::GameJoin(eden_client::session::flow::GameJoin {
+            map_id,
+            mission_map: Some(1),
+            server: None,
+            territory: None,
+            prebuilt: false,
+        }))
+    };
+    let named = |map| [crate::ui_flow::mock_hud::instance_info(map, 1)];
+    let mut core = ShellCore::new();
+    core.follow(&join(165));
+    core.map_data(&named(165));
+    assert_eq!(core.entered(None), Some((165, false)));
+    core.map_data(&named(161));
+    core.follow(&join(161));
+    assert_eq!(core.entered(None), Some((161, false)), "its own, kept");
+    core.follow(&join(165));
+    assert_eq!(core.entered(None), None, "the last map's, dropped");
+    core.map_data(&named(165));
+    assert_eq!(core.entered(None), Some((165, false)));
+}

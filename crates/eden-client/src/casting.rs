@@ -862,6 +862,13 @@ impl CastFeed {
         self.agents.entry(agent).or_default().interval = Some((interval, modifier));
     }
 
+    /// OURS: `agent`'s attack interval and modifier, for scripts; `None` until
+    /// `53 AttackInterval`.
+    #[must_use]
+    pub fn attack_interval(&self, agent: u32) -> Option<(f32, f32)> {
+        self.agents.get(&agent)?.interval
+    }
+
     /// `164 NotifyLaunchPoint`: a missile on `agent`'s queue.
     pub fn missile_execute(&mut self, agent: u32, missile: Missile) {
         self.enqueue(agent, Action::MissileExecute(missile));

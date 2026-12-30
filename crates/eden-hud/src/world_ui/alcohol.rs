@@ -121,6 +121,16 @@ impl AlcoholHost {
         self.tracker.level()
     }
 
+    /// OURS: see [`AlcoholTracker::lasting`].
+    pub(crate) fn lasting(&self) -> (u8, i64) {
+        self.tracker.lasting(self.now())
+    }
+
+    /// OURS: the picture of a drink, for a script. The level stays.
+    pub(crate) fn picture(&mut self, level: u8, drink: u32) {
+        self.drinks.push((level, drink));
+    }
+
     /// One link message: `107` and the Drunkard title's points.
     pub(crate) fn pump(&mut self, m: &ItemMessage) {
         match m {

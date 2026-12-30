@@ -605,6 +605,9 @@ pub struct OptionsHost {
     /// `toggle`'s "value last saved to disk": Eden writes its file at each
     /// change, so the file as the session began stands in).
     loaded: OptionsPrefs,
+    /// OURS: what a Python script set for as long as scripts run: the option,
+    /// the player's own value and the script's. Never saved.
+    lent: Vec<(PrefId, u32, u32)>,
     store: Option<PathBuf>,
     window: Option<OptionsWindow>,
     /// A shot's pages held at their ends.
@@ -802,6 +805,7 @@ impl OptionsHost {
             language_sent: language_of(&prefs),
             language_told: language_of(&prefs),
             loaded: prefs.clone(),
+            lent: Vec::new(),
             prefs,
             store,
             window: None,
@@ -840,10 +844,43 @@ impl OptionsHost {
         let account = std::mem::take(&mut self.account_dirty);
         let character = std::mem::take(&mut self.char_dirty);
         (account || character).then(|| PrefsChange {
-            prefs: Box::new(self.prefs.clone()),
+            prefs: Box::new(self.own_prefs()),
             account,
             character,
         })
+    }
+
+    /// OURS: sets an option for a Python script, without saving it.
+    pub fn lend_pref(&mut self, id: PrefId, value: u32) {
+        let now = self.prefs.get(id);
+        self.lent
+            .retain(|&(lent, _, script)| lent != id || script == now);
+        let own = match self.lent.iter().position(|&(lent, ..)| lent == id) {
+            Some(at) => self.lent.swap_remove(at).1,
+            None => now,
+        };
+        self.prefs.set(id, value);
+        self.lent.push((id, own, self.prefs.get(id)));
+        self.resync = true;
+    }
+
+    /// OURS: the scripts ended: every option they set is the player's again.
+    pub fn take_back_prefs(&mut self) {
+        self.prefs = self.own_prefs();
+        self.lent.clear();
+        self.resync = true;
+    }
+
+    /// The model as the player has it. One the player changed since a script
+    /// set it is the player's.
+    fn own_prefs(&self) -> OptionsPrefs {
+        let mut prefs = self.prefs.clone();
+        for &(id, own, script) in &self.lent {
+            if prefs.get(id) == script {
+                prefs.set(id, own);
+            }
+        }
+        prefs
     }
 
     /// The text language, when the player changed it since the last call: the
@@ -1675,7 +1712,7 @@ impl OptionsHost {
             return;
         };
         let old = eden_base::prefs::read_text(path).unwrap_or_default();
-        let text = self.prefs.merge_into(&old);
+        let text = self.own_prefs().merge_into(&old);
         eden_base::prefs::write_text(path, &text);
     }
 

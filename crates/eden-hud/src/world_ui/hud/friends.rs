@@ -189,6 +189,11 @@ impl Default for FriendsHost {
 }
 
 impl FriendsHost {
+    /// OURS: the player's own status, for scripts.
+    pub(in crate::world_ui) const fn own_status(&self) -> u8 {
+        self.table.player_status()
+    }
+
     /// The shell's table when it changed, its broadcasts since the last
     /// pump, and the player's coded name.
     pub(crate) fn pump(

@@ -98,6 +98,16 @@ impl AlcoholTracker {
         self.level
     }
 
+    /// OURS: the level and the seconds it lasts, for scripts; `(0, 0)` sober.
+    #[must_use]
+    pub fn lasting(&self, now: i64) -> (u8, i64) {
+        let left = self.last.saturating_add(self.queued).saturating_sub(now);
+        if self.level == 0 || left <= 0 {
+            return (0, 0);
+        }
+        (self.level, left)
+    }
+
     /// `GetAlcoholTitlePoints`: the Drunkard title's points, 0 with no row.
     #[must_use]
     pub fn title_points(&self) -> u32 {

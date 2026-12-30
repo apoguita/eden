@@ -501,6 +501,33 @@ mod weapons;
 mod wire_pool;
 
 impl HudHost {
+    /// OURS: the quest log, for a Python script.
+    pub const fn quest_log(&self) -> &eden_client::quest_log::QuestLog {
+        self.quests.log()
+    }
+
+    /// OURS: `agent`'s attack interval and modifier, for a Python script.
+    pub fn attack_interval(&self, agent: u32) -> Option<(f32, f32)> {
+        self.casts.attack_interval(agent)
+    }
+
+    /// OURS: the account's characters, for a Python script; empty until the
+    /// screens gave them.
+    pub fn characters(&self) -> &[eden_client::pregame::CharacterCard] {
+        let played = self.reroll.roster.as_ref();
+        played.map_or(&[], |played| played.roster.characters())
+    }
+
+    /// OURS: the skill `agent` casts, for a Python script.
+    pub fn casting(&self, agent: u32) -> Option<SkillId> {
+        self.casts.current(agent)
+    }
+
+    /// OURS: the merchant window, for a Python script.
+    pub const fn vendor(&self) -> &vendor::VendorHost {
+        &self.vendor
+    }
+
     /// The open NPC dialog, for GWToolbox's speech.
     pub const fn npc_dialog(&self) -> Option<&eden_client::npc_dialog::Dialog> {
         self.npc.open_dialog()
@@ -858,6 +885,11 @@ impl HudHost {
     /// A hero's AI mode, as the server last said.
     pub fn hero_mode(&self, agent: u32) -> Option<u32> {
         self.heroes.mode(agent)
+    }
+
+    /// OURS: the foe a hero is locked on, 0 for none, for scripts.
+    pub fn hero_target(&self, agent: u32) -> u32 {
+        self.heroes.target(agent)
     }
 
     /// The stat bar and its agent when `n` is a press on the health or

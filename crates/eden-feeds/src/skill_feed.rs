@@ -408,6 +408,12 @@ impl SkillHost {
         u32::try_from(self.epoch.elapsed().as_millis()).unwrap_or(u32::MAX)
     }
 
+    /// OURS: `agent`'s bar and the clock its recharges are on, for a Python
+    /// script.
+    pub fn script_bar(&self, agent: u32) -> Option<(&eden_client::skillbar::HotKeyBar, u32)> {
+        Some((self.state.bar(AgentId(agent))?, self.now_ms()))
+    }
+
     /// The table ([`exe_table`]: warmed by the map load, else read here;
     /// [`frame_take`] times it).
     fn rows(&mut self) {

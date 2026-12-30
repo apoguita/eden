@@ -321,6 +321,23 @@ impl MapView {
         crate::agent_view::api::detached(self.content.as_ref()) || self.away()
     }
 
+    /// OURS: a script's walk to a point, as the `Move` hotkey's.
+    pub(crate) fn walk_to(&self, at: [f32; 2]) {
+        crate::agent_view::input::walk_to(self.content.as_ref(), at);
+    }
+
+    /// OURS: what the maps know of the instance and the character, for scripts.
+    pub(crate) const fn script_maps(&self) -> &crate::maps_hud::MapsHud {
+        &self.maps_hud
+    }
+
+    /// OURS: the camera the frame is drawn with, for scripts: its place, what
+    /// it looks at and its field of view.
+    pub(crate) fn script_camera(&self) -> Option<([f32; 3], [f32; 3], f32)> {
+        self.orbit
+            .map(|orbit| (orbit.eye(), orbit.focus(), self.fov_y))
+    }
+
     /// The player's character gave up the client control (an attack, follow,
     /// interact, pickup or use order): the walk stops too, autorun off
     /// (`agent_view::api::drop_own_control`).
@@ -927,6 +944,8 @@ impl eden_platform::SurfaceHandler for MapView {
             // `map_controls::steer_orbit`.
             steering =
                 Some(ui.allocate_response(ui.available_size(), egui::Sense::click_and_drag()));
+            // OURS: the scripts' windows, over the game's interface.
+            crate::script_windows::paint(ui.ctx());
             chrome.paint(ui.ctx(), sheet);
         });
 

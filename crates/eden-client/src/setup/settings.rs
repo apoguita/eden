@@ -82,9 +82,30 @@ fn names_character(line: &str) -> bool {
 }
 
 /// The tables a known key may live in; each must be a table when present.
-const TABLES: [&str; 7] = [
-    "paths", "data", "launcher", "graphics", "prefs", "import", "servers",
+const TABLES: [&str; 8] = [
+    "paths", "data", "launcher", "graphics", "prefs", "import", "servers", "python",
 ];
+
+/// `[python]`'s string keys.
+const PYTHON_STRINGS: [&str; 4] = ["home", "adapter", "reforged", "script"];
+
+/// OURS: `[python]`, the script Eden runs (`eden-python`). Paths as stored
+/// (relative under the profile).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PythonSettings {
+    /// `enabled`: the switch, off when absent.
+    pub enabled: bool,
+    /// `home`: the folder of 64-bit Python 3.13.
+    pub home: Option<PathBuf>,
+    /// `adapter`: the folder of `eden_boot.py`.
+    pub adapter: Option<PathBuf>,
+    /// `reforged`: the `Py4GW` Reforged folder.
+    pub reforged: Option<PathBuf>,
+    /// `script`: the script to start with.
+    pub script: Option<PathBuf>,
+    /// `widgets`: `false` leaves `Py4GW`'s widget manager out.
+    pub no_widgets: bool,
+}
 
 /// `[servers]`' string keys (`crate::servers`).
 const SERVERS_STRINGS: [&str; 4] = ["auth", "portal", "key", "key_file"];
@@ -395,6 +416,26 @@ impl Settings {
             }
         }
         Ok(())
+    }
+
+    /// OURS: `[python]`, as written; off when the table is absent.
+    pub fn python(&self) -> PythonSettings {
+        let path = |key: &str| {
+            self.get("python", key)
+                .and_then(Item::as_str)
+                .map(PathBuf::from)
+        };
+        PythonSettings {
+            enabled: self
+                .get("python", "enabled")
+                .and_then(Item::as_bool)
+                .unwrap_or(false),
+            home: path("home"),
+            adapter: path("adapter"),
+            reforged: path("reforged"),
+            script: path("script"),
+            no_widgets: self.get("python", "widgets").and_then(Item::as_bool) == Some(false),
+        }
     }
 
     /// `[servers]`, as written; every field empty when the table is absent.
@@ -793,6 +834,12 @@ impl Settings {
             item.as_array()
                 .is_some_and(|a| a.iter().all(|v| v.as_str().is_some()))
         })?;
+        for key in ["enabled", "widgets"] {
+            self.expect("python", key, "true or false", Item::is_bool)?;
+        }
+        for key in PYTHON_STRINGS {
+            self.expect("python", key, "a string", Item::is_str)?;
+        }
         self.expect("import", "offered", "true or false", Item::is_bool)?;
         self.expect("import", "imported", "an array of strings", |item| {
             item.as_array()

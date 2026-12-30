@@ -36,6 +36,7 @@ impl WorldUi {
     /// One frame of the network status light: `ping` is the session's (current,
     /// average), `None` with no session (no light).
     pub fn qol_net_status_frame(&mut self, tree: &mut Tree, ping: Option<(u32, u32)>) {
+        self.script_ping = ping;
         let address = self.hud.qol.server_host;
         self.hud.qol.net_status.frame(tree, ping, address);
     }
