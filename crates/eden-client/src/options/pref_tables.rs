@@ -704,6 +704,7 @@ impl EdenPref {
             Self::DropUaOnCast,
             Self::AutoReturnOnDefeat,
             Self::AutoSkipCinematic,
+            Self::Py4Gw,
             Self::CompletionWindow,
             Self::CompletionHideDone,
             Self::AudioWindow,

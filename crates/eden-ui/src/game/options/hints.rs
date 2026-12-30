@@ -1045,6 +1045,7 @@ pub const fn hint(pref: EdenPref) -> Option<T> {
         // `GameSettings.cpp` 1844.
         P::AutoReturnOnDefeat => T::HintAutoReturnOnDefeat,
         P::AutoSkipCinematic => T::HintAutoSkipCinematic,
+        P::Py4Gw => T::HintPy4Gw,
         P::CompletionWindow => T::HintCompletionWindow,
         P::CompletionHideDone => T::HintCompletionHideDone,
         P::AudioWindow => T::HintAudioWindow,

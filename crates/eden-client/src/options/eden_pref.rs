@@ -1582,6 +1582,9 @@ pub enum EdenPref {
     AutoReturnOnDefeat,
     /// `auto_skip_cinematic` (off).
     AutoSkipCinematic,
+    /// OURS: `Py4GW` Reforged runs when its folder is beside Eden (on; read at
+    /// the start of a session, `eden-cli`'s `python`).
+    Py4Gw,
     /// The Completion window shown (`crate::completion`;
     /// hidden as a window).
     CompletionWindow,

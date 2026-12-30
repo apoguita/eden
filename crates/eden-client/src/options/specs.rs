@@ -1646,6 +1646,8 @@ pub const SPECS: &[PrefSpec] = &[
     eden(EdenPref::DropUaOnCast, "EdenDropUaOnCast", 0, Domain::Bool),
     eden(EdenPref::AutoReturnOnDefeat, "EdenAutoReturnOnDefeat", 0, Domain::Bool),
     eden(EdenPref::AutoSkipCinematic, "EdenAutoSkipCinematic", 0, Domain::Bool),
+    // OURS: it does nothing without `Py4GW_Reforged` beside Eden.
+    eden(EdenPref::Py4Gw, crate::setup::settings::PY4GW_PREF, 1, Domain::Bool),
     // `CompletionWindow` (a window, hidden), `Settings`'
     // `hide_completed_missions = false`; `AudioSettings` (a module's window,
     // hidden here).

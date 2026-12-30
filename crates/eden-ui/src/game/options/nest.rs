@@ -749,6 +749,7 @@ pub const fn feature_of_pref(pref: P) -> Option<Feature> {
         | P::FactionWarn
         | P::FactionWarnPercent
         | P::AutoSkipCinematic
+        | P::Py4Gw
         | P::AutoReturnOnDefeat
         | P::AutoAcceptFriends
         | P::AutoAcceptGuild

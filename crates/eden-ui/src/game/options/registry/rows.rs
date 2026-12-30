@@ -1545,6 +1545,8 @@ pub const SETTINGS: &[Setting] = &[
     qol(EdenPref::DropUaOnCast, Category::Combat, T::OptionsDropUaOnCast, CHECK, GAME),
     qol(EdenPref::AutoReturnOnDefeat, Category::Maps, T::OptionsAutoReturnOnDefeat, CHECK, GAME),
     qol(EdenPref::AutoSkipCinematic, Category::Interface, T::OptionsAutoSkipCinematic, CHECK, GAME),
+    // OURS: `Py4GW` Reforged, when its folder is beside Eden.
+    setting(EdenPref::Py4Gw, Category::Interface, QOL, T::OptionsPy4Gw, CHECK, Origin::Eden),
     // The Completion window (hidden) and its hide
     // setting; the Audio Settings window (hidden).
     qol(EdenPref::CompletionWindow, Category::Interface, T::OptionsCompletionWindow, CHECK, "CompletionWindow.cpp"),

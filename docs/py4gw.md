@@ -97,7 +97,9 @@ The result is `eden-python/adapter/lib/eden_py4gw.cp313-win_amd64.pyd`. Git leav
 
 ### Switching it on
 
-Off by default. In the profile's `eden.toml`:
+It runs by itself when the folder `Py4GW_Reforged` is beside `eden.exe`, as in the release (`eden-python/pack.py`). The
+option "Run Py4GW" turns it off from the next start. Without that folder it is off, unless the profile's `eden.toml`
+says so:
 
     [python]
     enabled = true

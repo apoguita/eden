@@ -475,6 +475,13 @@ fn the_python_script_is_off_by_default() {
     assert_eq!(given.python().script, Some(PathBuf::from("a.py")));
     let on = Settings::parse("[python]\nenabled = true\n").expect("parses");
     assert!(on.python().enabled && !on.python().no_widgets);
+    assert!(!on.python().refused && !Settings::new().python().refused);
+    for off in ["[python]\nenabled = false\n", "[prefs]\nEdenPy4Gw = 0\n"] {
+        assert!(
+            Settings::parse(off).expect("parses").python().refused,
+            "{off}"
+        );
+    }
     let bare = Settings::parse("[python]\nwidgets = false\n").expect("parses");
     assert!(bare.python().no_widgets);
     for wrong in [

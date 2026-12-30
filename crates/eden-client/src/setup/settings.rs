@@ -86,6 +86,9 @@ const TABLES: [&str; 8] = [
     "paths", "data", "launcher", "graphics", "prefs", "import", "servers", "python",
 ];
 
+/// OURS: the `[prefs]` key of "Run Py4GW" (`EdenPref::Py4Gw`).
+pub const PY4GW_PREF: &str = "EdenPy4Gw";
+
 /// `[python]`'s string keys.
 const PYTHON_STRINGS: [&str; 4] = ["home", "adapter", "reforged", "script"];
 
@@ -95,6 +98,8 @@ const PYTHON_STRINGS: [&str; 4] = ["home", "adapter", "reforged", "script"];
 pub struct PythonSettings {
     /// `enabled`: the switch, off when absent.
     pub enabled: bool,
+    /// "Run Py4GW" is unticked, or `enabled = false` is written.
+    pub refused: bool,
     /// `home`: the folder of 64-bit Python 3.13.
     pub home: Option<PathBuf>,
     /// `adapter`: the folder of `eden_boot.py`.
@@ -425,11 +430,10 @@ impl Settings {
                 .and_then(Item::as_str)
                 .map(PathBuf::from)
         };
+        let enabled = self.get("python", "enabled").and_then(Item::as_bool);
         PythonSettings {
-            enabled: self
-                .get("python", "enabled")
-                .and_then(Item::as_bool)
-                .unwrap_or(false),
+            enabled: enabled == Some(true),
+            refused: enabled == Some(false) || self.pref(PY4GW_PREF) == Some(PrefValue::Int(0)),
             home: path("home"),
             adapter: path("adapter"),
             reforged: path("reforged"),

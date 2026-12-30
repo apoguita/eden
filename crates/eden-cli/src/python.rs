@@ -1,7 +1,8 @@
 //! OURS: the Python script of `[python]` in `eden.toml` (`docs/py4gw.md`).
 //!
-//! Off by default: without `enabled = true` nothing of Python is looked for or
-//! loaded.
+//! It runs when the folder `Py4GW_Reforged` is beside `eden.exe`, as in the
+//! release with Py4GW, or with `enabled = true`; the option "Run Py4GW" turns
+//! either off. Otherwise nothing of Python is loaded.
 
 mod answers;
 
@@ -23,6 +24,9 @@ use crate::ui_flow::session_world::SessionWorld;
 /// The script's lines, in the profile and not in its logs folder: they may
 /// hold names, and a bug report takes the logs.
 const CONSOLE_FILE: &str = "python-console.txt";
+
+/// The library's folder beside `eden.exe`.
+const REFORGED: &str = "Py4GW_Reforged";
 
 /// Where the script stands.
 #[derive(Debug)]
@@ -57,18 +61,15 @@ pub(crate) struct ScriptHost {
     files: answers::Files,
 }
 
-/// What `[python]` asks for; `None` when it is off. `root` is the profile,
-/// `program` Eden's own folder, where `python/` is looked for by default.
+/// What to run; `None` when it is off. `root` is the profile, `program` Eden's
+/// own folder: what `[python]` does not name is looked for there.
 fn config(python: &PythonSettings, root: &Path, program: &Path) -> Option<Result<Config, String>> {
-    if !python.enabled {
+    let library = program.join(REFORGED);
+    let shipped = library.join("Py4GWCoreLib").join("__init__.py").is_file();
+    if python.refused || !(python.enabled || shipped) {
         return None;
     }
     let beside = program.join("python");
-    let needed = |path: &Option<std::path::PathBuf>, key: &str| {
-        path.as_ref()
-            .map(|p| root.join(p))
-            .ok_or_else(|| format!("[python] {key} is not set"))
-    };
     let build = || {
         Ok(Config {
             home: python
@@ -79,7 +80,11 @@ fn config(python: &PythonSettings, root: &Path, program: &Path) -> Option<Result
                 .adapter
                 .as_ref()
                 .map_or_else(|| beside.join("adapter"), |p| root.join(p)),
-            reforged: needed(&python.reforged, "reforged")?,
+            reforged: match &python.reforged {
+                Some(path) => root.join(path),
+                None if shipped => library.clone(),
+                None => return Err("[python] reforged is not set".to_owned()),
+            },
             script: python.script.as_ref().map(|p| root.join(p)),
             widgets: !python.no_widgets,
             console: root.join(CONSOLE_FILE),
@@ -217,7 +222,8 @@ fn handle(window: Option<&eden_platform::WindowTarget>) -> isize {
 /// [`config`] of the resolved profile.
 fn profile_config() -> Option<Result<Config, String>> {
     let file = crate::launcher::profile::data_file(SETTINGS_FILE)?;
-    let settings = Settings::load(&file).ok().flatten()?;
+    // No file yet: a first start.
+    let settings = Settings::load(&file).ok()?.unwrap_or_default();
     let program = std::env::current_exe().ok()?;
     config(&settings.python(), file.parent()?, program.parent()?)
 }
@@ -385,5 +391,25 @@ mod tests {
             config(&settings, Path::new("p"), Path::new("e")),
             Some(Err("[python] reforged is not set".to_owned()))
         );
+    }
+
+    /// The release with Py4GW: nothing is written in `eden.toml`.
+    #[test]
+    fn the_library_beside_eden_is_found_and_can_be_turned_off() {
+        let program = std::env::temp_dir().join(format!("eden-py4gw-{}", std::process::id()));
+        let library = program.join("Py4GW_Reforged");
+        let core = library.join("Py4GWCoreLib");
+        std::fs::create_dir_all(&core).expect("a folder");
+        std::fs::write(core.join("__init__.py"), "").expect("a file");
+        let bare = PythonSettings::default();
+        let found = config(&bare, Path::new("p"), &program);
+        let refused = PythonSettings {
+            refused: true,
+            ..on()
+        };
+        let off = config(&refused, Path::new("p"), &program);
+        std::fs::remove_dir_all(&program).expect("removed");
+        assert_eq!(found.expect("on").expect("whole").reforged, library);
+        assert_eq!(off, None);
     }
 }

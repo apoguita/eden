@@ -365,7 +365,8 @@ pub const fn eden_mark(pref: EdenPref) -> Mark {
         | P::PacketLoggerShowMinutes
         | P::PacketLoggerShowSeconds
         | P::PacketLoggerShowMillis
-        | P::DownloadSpeed => Mark::No,
+        | P::DownloadSpeed
+        | P::Py4Gw => Mark::No,
         P::Shadows
         | P::Oit
         | P::AmbientOcclusion

@@ -5,6 +5,22 @@ For Windows. Eden runs Py4GW Reforged by itself: there is no `Py4GW.dll`, no lau
 **Fighting, skills, dialogs and trading have not been tested on a server yet**, and nothing has been tested on the
 live game. What was seen working is in [`py4gw.md`](py4gw.md).
 
+## The ready-made release
+
+There is nothing to install and no file to edit: Python and Reforged are inside.
+
+1. Download `Eden-Py4GW.zip` from the [releases page](https://github.com/apoguita/eden/releases) and extract all of it
+   into a folder of its own, not into "Program Files".
+2. Double click `eden.exe`. Windows warns before the first start, because it is not signed: choose "More info", then
+   "Run anyway". The first time, Eden asks how to set it up: "Install Eden" keeps its settings in
+   `%LOCALAPPDATA%\eden`, "Portable" in `EdenData` beside `eden.exe`. Py4GW works with both.
+3. Log in. Py4GW starts when you enter the first map, but not on a PvP map.
+
+**To play without Py4GW,** untick "Run Py4GW" in Eden's Options and start Eden again. Reforged is the folder
+`Py4GW_Reforged` beside `eden.exe`, and can be updated there. Scripts' errors are in `python-console.txt` in Eden's settings folder.
+
+The rest of this page is for building it yourself.
+
 ## 1. What to install first
 
 - **Guild Wars.** Eden reads `Gw.dat` and `Gw.exe` and never changes them.
@@ -76,6 +92,16 @@ To switch Python off, set `enabled = false`. Eden then behaves as without Py4GW.
   must be there.
 - **CMake finds no Python, or the wrong one:** delete the folder `target\py4gw` and run both `cmake` lines again with
   the 64-bit folder in `-DPython_ROOT_DIR`.
+
+## Making the release
+
+After step 3, with python.org's "Windows embeddable package (64-bit)" of the same version as your Python, and
+`THIRD-PARTY-NOTICES.txt` of the original Eden's release:
+
+    py -3.13-64 crates/eden-python/pack.py <Py4GW_Reforged> <Py4GW_Reforged_Native> <embeddable zip> <THIRD-PARTY-NOTICES.txt> <new folder>\Eden-Py4GW
+
+It makes the folder and `Eden-Py4GW.zip` beside it. Of Reforged it takes only what Git holds, and it stops when that
+has changes that are not committed.
 
 ## Updating
 

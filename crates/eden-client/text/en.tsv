@@ -1313,6 +1313,7 @@ HintPlaybookWidget	Shows the instructions of the playbook that applies here for 
 HintPlaybooksWindow	Shows the Playbooks window: every playbook with its map, team size, professions and skills; enable, reorder, add or delete them.
 HintPlaystyleEnforce	Turn off to keep the profile but stop blocking anything
 HintPlaystyleWindow	Shows the Playstyle Restrictions window: a challenge run's rules, kept in Eden's own file.
+HintPy4Gw	Runs the Py4GW Reforged widgets and scripts when the folder Py4GW_Reforged is beside eden.exe. A change takes effect when you start Eden again.
 HintQuestDoubleClickTravel	Double-click a quest in the quest log to travel to the outpost nearest its marker.
 HintQuestFetchMissing	After each map load, asks for the quests whose details are missing from your quest log.
 HintQuestKeepCurrent	By default, the game changes your currently selected quest to the one you've just taken from an NPC.\nThis can be annoying if you don't realise your quest marker is now taking you somewhere different!\nTick this to make sure your current quest isn't changed when a new quest is added to your log.
@@ -2739,6 +2740,7 @@ OptionsPlayerLeaveParty	Chat message when a player leaves your party
 OptionsPlaystyleEnforce	Enforce this profile
 OptionsPlaystyleWindow	Show the Playstyle Restrictions window (a challenge run's rules)
 OptionsPriceColour	Trader price text colour
+OptionsPy4Gw	Run Py4GW
 OptionsQolHeader	GWToolbox: quality of life
 OptionsQuestDoubleClickTravel	Double-click a quest in the quest log to travel to the nearest outpost
 OptionsQuestFetchMissing	Ask for missing quest details after each map load
